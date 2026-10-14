@@ -1,0 +1,33 @@
+{
+  "version": "m1-1",
+  "gates": {
+    "laser_returns": {
+      "mode": "warning",
+      "enabled": true
+    },
+    "points_range": {
+      "mode": "warning",
+      "enabled": true
+    },
+    "sweep_timing": {
+      "mode": "warning",
+      "enabled": true
+    },
+    "camera_skew": {
+      "mode": "warning",
+      "enabled": true
+    },
+    "frame_continuity": {
+      "mode": "warning",
+      "enabled": true
+    },
+    "pose_continuity": {
+      "mode": "warning",
+      "enabled": true
+    },
+    "ground_residual": {
+      "mode": "warning",
+      "enabled": true
+    }
+  }
+}
