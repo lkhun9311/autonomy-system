@@ -62,18 +62,18 @@ def test_a_removed_laser_shows_as_zero_returns_in_that_sample(spark, fresh_log):
     assert r.metrics["laser_05"] == 0.0
 
 
-def test_a_crash_between_checks_leaves_no_visible_rows_and_rerun_completes(spark):
-    assert dp_main(["ingest", LOG]) == 0
-    with psycopg.connect(load().pg_dsn, autocommit=True) as c:  # force a fresh check commit for this run
-        c.execute("delete from check_commit where ingest_commit_id = %s", (latest_commit(c, LOG),))
+def test_a_crash_between_checks_leaves_no_visible_rows_and_rerun_completes(spark, fresh_log):
+    # A fresh log id has no check commit, so the crash path always runs; no real row is deleted.
+    log_id, _ = fresh_log
+    assert dp_main(["ingest", log_id]) == 0
     r = subprocess.run(
-        ["uv", "run", "python", "-c", f"from dp.checks.run import run_checks; run_checks('{LOG}')"],
+        ["uv", "run", "python", "-c", f"from dp.checks.run import run_checks; run_checks('{log_id}')"],
         env=dict(os.environ, DP_CRASH_AFTER_CHECK="sweep_timing"),
         capture_output=True,
         text=True,
         check=False,
     )
     assert r.returncode == 99, r.stderr[-800:]
-    assert _check_commit(LOG)[1] is None
-    assert dp_main(["check", LOG]) == 0
-    assert _check_commit(LOG)[1] is not None
+    assert _check_commit(log_id)[1] is None
+    assert dp_main(["check", log_id]) == 0
+    assert _check_commit(log_id)[1] is not None

@@ -32,6 +32,22 @@ CHECK_DDL = """create table if not exists check_commit (
   id uuid primary key, ingest_commit_id uuid not null references ingest_commit(id),
   check_set_version text not null, committed_at timestamptz not null default clock_timestamp(),
   unique (ingest_commit_id, check_set_version))"""
+GATE_DDL = (
+    """create table if not exists gate_run (
+  id uuid primary key, check_commit_id uuid not null references check_commit(id), policy_version text not null,
+  policy_digest text not null, created_at timestamptz not null default clock_timestamp(),
+  unique (check_commit_id, policy_digest))""",
+    """create table if not exists gate_result (
+  gate_run_id uuid not null references gate_run(id), gate text not null, mode text not null, enabled bool not null,
+  evaluated int not null, passed int not null, failed int not null, skipped int not null, log_failed text,
+  primary key (gate_run_id, gate))""",
+    """create table if not exists quarantine (
+  gate_run_id uuid not null references gate_run(id), log_id text not null, lidar_ts_ns bigint not null,
+  gate text not null, reason text not null, primary key (gate_run_id, log_id, lidar_ts_ns, gate))""",
+    """create table if not exists error_inbox (
+  id bigserial primary key, created_at timestamptz not null default clock_timestamp(), source text not null,
+  subject text not null, detail text not null, closed_at timestamptz)""",
+)
 _FIND = "select id from ingest_commit where log_id=%s and source_digest=%s and transform_version=%s"
 
 
@@ -39,6 +55,8 @@ def ensure_schema(conn: psycopg.Connection) -> None:
     conn.execute(DDL)
     conn.execute(ACTIVATION_DDL)
     conn.execute(CHECK_DDL)
+    for ddl in GATE_DDL:
+        conn.execute(ddl)
 
 
 def _file_item(log_dir: Path, p: Path) -> bytes:
