@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Unsigned download of Argoverse 2 Sensor logs from the val or train split. Refuses the test split.
+# Unsigned download of Argoverse 2 Sensor logs from the val or train split.
+# The test split is refused.
 set -euo pipefail
 list=${1:?usage: fetch_av2.sh <file-with-log-ids> [val|train]}
 split=${2:-val}
